@@ -72,7 +72,7 @@ def parse_form(db: Session, form: dict[str, Any]) -> dict[str, Any]:
         except ValueError:
             errors[j] = "invalid date"
     if not data.get("issue_date") and "issue_date" not in errors:
-        data["Issue_date"] = date.today()
+        data["issue_date"] = date.today()
 
     for k, cat in LOOKUP_FIELDS.items:
         data[k] = _int(form.get(k))
@@ -98,7 +98,7 @@ def parse_form(db: Session, form: dict[str, Any]) -> dict[str, Any]:
         data["closed_date"] = data.get("closed_date") or date.today()
     elif "closed_date" not in errors:
         data["closed_date"] = None
-    if data.get("closed_date") and data.get("issue_date") and data["closed_date"] < data["Issue_date"]:
+    if data.get("closed_date") and data.get("issue_date") and data["closed_date"] < data["issue_date"]:
         errors["closed_date"] = "Before issue date"
 
     if errors:

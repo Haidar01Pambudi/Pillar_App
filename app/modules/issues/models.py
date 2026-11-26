@@ -24,7 +24,7 @@ class Issue(IdMixin, TimestampMixin, UserStampMixin, SoftDeleteMixin, Base):
     description: Mapped[str | None] = mapped_column(Text)
     
     issue_date: Mapped[date] = mapped_column(Date, nullable=False)
-    closed_date: Mapped[date] = mapped_column(Date)
+    closed_date: Mapped[date | None] = mapped_column(Date, nullable=True)
 
     status_id: Mapped[int] = mapped_column(
         ForeignKey("lookup_item.id", ondelete="RESTRICT"),

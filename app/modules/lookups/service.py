@@ -8,7 +8,7 @@ def items(db: Session, category: str, include_inactive: bool = False) -> list[Lo
     q = select(LookupItem).where(LookupItem.category == category)
     if not include_inactive:
         q = q.where(LookupItem.is_active.is_(True))
-    return list(db.scalar(q.order_by(LookupItem.sort_order, LookupItem.value)))
+    return list(db.scalars(q.order_by(LookupItem.sort_order, LookupItem.value)))
 
 def all_options(db:Session) -> dict[str, list[LookupItem]]:
     rows = db.scalar(

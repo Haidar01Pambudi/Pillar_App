@@ -39,8 +39,8 @@ class City(IdMixin, Base):
     )
 
     name:       Mapped[str] = mapped_column(String(120), nullable=False)
-    latitute:   Mapped[DC | None] = mapped_column(Numeric(9,6))
-    longitude:  Mapped[DC | None] = mapped_column(Numeric(9,6))
+    lat:   Mapped[DC | None] = mapped_column(Numeric(9,6))
+    lng:  Mapped[DC | None] = mapped_column(Numeric(9,6))
 
     province: Mapped[Province] = relationship(back_populates="cities")
 
