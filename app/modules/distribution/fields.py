@@ -16,7 +16,7 @@ GROUPS = ["Identity", "Location", "Customer", "Configuration",
 
 FIELDS: list[Field] = [
     Field("serial_number", "Serial Number", "text", "Identity", required=True, in_list=True),
-    Field("contract_name", "Contract Name", "text", "Idendity"),
+    Field("contract_name", "Contract Name", "text", "Identity"),
     Field("brand_name", "Brand Name", "text", "Identity", in_list=True),
     Field("project_name", "Project Name", "text", "Identity", in_list=True),
     Field("project_year", "Project Year", "year", "Identity", in_list=True),

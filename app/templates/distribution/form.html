@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit ' ~ system.serial_number if system else 'New system' }} · {{ settings.app_name }}{% endblock %}
+{% block content %}
+<div class="bar">
+  <h1 style="margin:0">{{ 'Edit ' ~ system.serial_number if system else 'New system' }}</h1>
+</div>
+
+{% if errors %}<p class="err" style="color:var(--bad)">Please fix the highlighted fields.</p>{% endif %}
+
+<form method="post" action="{{ '/systems/' ~ system.id ~ '/edit' if system else '/systems/new' }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+
+  {% for group in groups %}
+  <div class="card" style="margin-bottom:16px">
+    <h3 style="margin-top:0">{{ group }}</h3>
+    <div class="form">
+      {% for f in fields if f.group == group %}
+      {% set val = values.get(f.name) %}
+      <div class="f {{ 'wide' if f.kind == 'textarea' }} {{ 'has-err' if errors.get(f.name) }}">
+        <label for="f-{{ f.name }}">{{ f.label }}{{ ' *' if f.required }}</label>
+
+        {% if f.kind == 'lookup' %}
+          <select id="f-{{ f.name }}" name="{{ f.name }}">
+            <option value="">—</option>
+            {% for o in options.get(f.lookup, []) %}
+              <option value="{{ o.id }}" {{ 'selected' if val == o.id }}>{{ o.value }}</option>
+            {% endfor %}
+          </select>
+
+        {% elif f.kind == 'province' %}
+          <select id="f-{{ f.name }}" name="{{ f.name }}"
+                  hx-get="/systems/cities" hx-target="#f-city_id" hx-trigger="change">
+            <option value="">—</option>
+            {% for p in provinces %}
+              <option value="{{ p.id }}" {{ 'selected' if val == p.id }}>{{ p.name }}</option>
+            {% endfor %}
+          </select>
+
+        {% elif f.kind == 'city' %}
+          <select id="f-{{ f.name }}" name="{{ f.name }}">
+            {% set selected = val %}
+            {% include "distribution/_city_options.html" %}
+          </select>
+
+        {% elif f.kind == 'version' %}
+          <select id="f-{{ f.name }}" name="{{ f.name }}">
+            <option value="">—</option>
+            {% for v in versions %}
+              <option value="{{ v.id }}" {{ 'selected' if val == v.id }}>{{ v.name }}</option>
+            {% endfor %}
+          </select>
+
+        {% elif f.kind == 'bool' %}
+          <select id="f-{{ f.name }}" name="{{ f.name }}">
+            <option value="">—</option>
+            <option value="1" {{ 'selected' if val is sameas true or val == '1' }}>Yes</option>
+            <option value="0" {{ 'selected' if val is sameas false or val == '0' }}>No</option>
+          </select>
+
+        {% elif f.kind == 'textarea' %}
+          <textarea id="f-{{ f.name }}" name="{{ f.name }}">{{ val if val is not none else '' }}</textarea>
+
+        {% elif f.kind == 'date' %}
+          <input type="date" id="f-{{ f.name }}" name="{{ f.name }}"
+                 value="{{ val.isoformat() if val and val.isoformat is defined else (val or '') }}">
+
+        {% elif f.kind in ('int', 'year') %}
+          <input type="number" id="f-{{ f.name }}" name="{{ f.name }}" value="{{ val if val is not none else '' }}">
+
+        {% else %}
+          <input type="text" id="f-{{ f.name }}" name="{{ f.name }}" value="{{ val if val is not none else '' }}">
+        {% endif %}
+
+        {% if errors.get(f.name) %}<span class="err">{{ errors[f.name] }}</span>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+
+  <div class="bar">
+    <button class="primary">Save</button>
+    <a class="btn" href="{{ '/systems/' ~ system.id if system else '/systems' }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

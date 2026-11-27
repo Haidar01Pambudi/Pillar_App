@@ -42,7 +42,7 @@ LIST_COLUMNS = {
 }
 ISSUE_LOOKUPS = {
     "Status": ("status_id", "issue_status"),
-    "Category": ("Category_id", "issue_category"),
+    "Category": ("category_id", "issue_category"),
     "Priority": ("priority_id", "issue_priority"),
     "Previous Status": ("previous_system_status_id", "system_status"),
     "Current Status": ("current_system_status_id", "system_status"),
@@ -142,16 +142,18 @@ def load_lists(db, wb,rep):
         header = clean(col[0].value)
         values = [clean(c.value) for c in col[1:] if clean(c.value) is not None]
         if header in LIST_COLUMNS:
+            known = {i.value.lower() for i in look_service.items(db, LIST_COLUMNS[header], True)}
             for v in values:
-                known = {i.value.lower() for i in look_service.items(db, LIST_COLUMNS[header], True)}
                 if str(v).lower() not in known:
                     look_service.get_or_create(db, LIST_COLUMNS[header], str(v))
+                    known.add(str(v).lower())
                     rep.c["lists.added"] += 1
-                elif header == "SW Version":
-                    for v in values:
-                        if not db.scalar(select(SoftwareVersion.id).where(func.lower(SoftwareVersion.name) == str(v).lower())):
-                            db.add(SoftwareVersion(name=str(v), product=str(v).split(" ")[0]))
-                            rep.c["versions.added"] += 1
+        elif header == "SW Version":
+            for v in values:
+                if not db.scalar(select(SoftwareVersion.id).where(func.lower(SoftwareVersion.name) == str(v).lower())):
+                    db.add(SoftwareVersion(name=str(v), product=str(v).split(" ")[0]))
+                    db.flush()
+                    rep.c["versions.added"] += 1
     db.flush()
 
 def load_regions(db, wb, rep):
@@ -166,7 +168,7 @@ def load_regions(db, wb, rep):
             provs[pn] = Province(name=pn, map_name=pn)
             db.add(provs[pn])
             db.flush()
-            rep.c["regions.provincs_added"] += 1
+            rep.c["regions.provinces_added"] += 1
         if (provs[pn].id, cn) not in have:
             db.add(City(province_id=provs[pn].id, name=cn, lat=v.get("Lat"), lng=v.get("Lng")))
             have.add((provs[pn].id, cn))
@@ -222,9 +224,9 @@ def system_form(v: dict, ref: Ref) -> tuple[dict, dict]:
         if not pid:
             errors.setdefault("City/Regency", "Fill Region first")
         else:
-            cid = ref.city.get(int(pid), city.lower())
+            cid = ref.city.get((int(pid), city.lower()))
             if cid is None:
-                errors["City/Regency"] = f"'{city}' not in {as_text(v.get('Region'))} (se Regions sheet)"
+                errors["City/Regency"] = f"'{city}' not in {as_text(v.get('Region'))} (see Regions sheet)"
             else:
                 form["city_id"] = str(cid)
     return form, errors
@@ -249,16 +251,17 @@ def load_systems(db, wb, ref, rep, update):
                 data = dis_service.parse_form(db, form, current=existing)
             except dis_service.ValidationError as err:
                 errors = {labels.get(k,k): msg for k, msg in err.errors.items()}
-            if errors:
-                rep.error("System", rownum, errors)
-                continue
-            seen.add(serial)
-            if existing:
-                data.pop("needs_review"), data.pop("review_note")
-                rep.c["systems.updated_fields"] += dis_service.update(db, existing, data, None, source=SOURCE)
-            else:
-                dis_service.create(db, data, None, source=SOURCE)
-                rep.c["systems.created"] += 1
+        if errors:
+            rep.error("System", rownum, errors)
+            continue
+        seen.add(serial)
+        if existing:
+            data.pop("needs_review", None)
+            data.pop("review_note", None)
+            rep.c["systems.updated_fields"] += dis_service.update(db, existing, data, None, source=SOURCE)
+        else:
+            dis_service.create(db, data, None, source=SOURCE)
+            rep.c["systems.created"] += 1
     db.flush()
 
 # ---------- issues ----------
@@ -289,7 +292,7 @@ def load_issues(db, wb, ref, rep):
         errors: dict[str, str] = {}
         key = as_text(v.get("Issue ID")).upper()
         if key and not KEY_RE.match(key):
-            errors["Issue ID"] = "Format ISS-YYY-NNN, or leave blank"
+            errors["Issue ID"] = "Format ISS-YYYY-NNN, or leave blank"
         form = {
             "serial_number": as_text(v.get("Serial Number")),
             "issue_date": as_date(v.get("Issue Date")),
@@ -307,34 +310,36 @@ def load_issues(db, wb, ref, rep):
         if not errors:
             try:
                 data = iss_service.parse_form(db, form)
-            except iss_service.ValidationError as Err:
-                errors = {ISSUE_LABELS.get(k,k): msg for k, msg in Err.errors.items()}
-            if errors:
-                rep.errors("Issues", rownum, errors)
-                continue
-            if key:
-                duplicate = db.scalar(select(Issue.id).where(Issue.key==key))
-            else:
-                duplicate = db.scalar(
-                    select(Issue.id).where(
-                        Issue.system_id ==  data["system_id"],
-                        Issue.tittle == data["title"],
-                        Issue.issue_date == data["issue_date"],
-                    )
+            except iss_service.ValidationError as err:
+                errors = {ISSUE_LABELS.get(k,k): msg for k, msg in err.errors.items()}
+        if errors:
+            rep.error("Issues", rownum, errors)
+            continue
+        if key:
+            duplicate = db.scalar(select(Issue.id).where(Issue.key == key))
+        else:
+            duplicate = db.scalar(
+                select(Issue.id).where(
+                    Issue.system_id == data["system_id"],
+                    Issue.title == data["title"],
+                    Issue.issue_date == data["issue_date"],
                 )
-            if duplicate:
-                rep.c["issues.skipped_existing"] += 1
-                continue
-            pic = pic_user(db, as_text(v.get("PIC")), users, rep)
-            data["pic_id"] = int(pic) if pic else None
-            if key:
-                year, number = (int(x) for x in KEY_RE.match(key).group())
-                counter = db.get(IssueCounter, year) or IssueCounter(year=year, last_no=0)
+            )
+        if duplicate:
+            rep.c["issues.skipped_existing"] += 1
+            continue
+        pic = pic_user(db, as_text(v.get("PIC")), users, rep)
+        data["pic_id"] = int(pic) if pic else None
+        if key:
+            year, number = (int(x) for x in KEY_RE.match(key).groups())
+            counter = db.get(IssueCounter, year)
+            if counter is None:
+                counter = IssueCounter(year=year, last_no=0)
                 db.add(counter)
-                db.flush()
-
-            iss_service.create(db, data, None, source=SOURCE, key=key or None, sync_system=False)
-            rep.c["issues.created"] += 1
+            counter.last_no = max(counter.last_no, number)
+            db.flush()
+        iss_service.create(db, data, None, source=SOURCE, key=key or None, sync_system=False)
+        rep.c["issues.created"] += 1
         db.flush()
 
 def main(argv=None) -> int:

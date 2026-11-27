@@ -24,8 +24,8 @@ LABELS = {
 }
 
 LOOKUP_FIELDS = {
-    "status_id": "issue_status", "category_id": "ïssue_category", "priority_id": "issue_priority",
-    "previous_system_status_id":"system_status", "current_system_status_id": "syatem_status",
+    "status_id": "issue_status", "category_id": "issue_category", "priority_id": "issue_priority",
+    "previous_system_status_id":"system_status", "current_system_status_id": "system_status",
 }
 
 class ValidationError(Exception):
@@ -123,7 +123,7 @@ def _snapshot(i: Issue) -> dict[str, Any]:
 
 def _sync_system_status(db: Session, issue: Issue, user_id: int | None, source: str) -> None:
     if issue.current_system_status_id and issue.system:
-        dist.set_status(db, issue.system, issue.current_system_status_id, user_id, source=f"{source}:{Issue.key}")
+        dist.set_status(db, issue.system, issue.current_system_status_id, user_id, source=f"{source}:{issue.key}")
 
 def create(
     db: Session,
@@ -133,14 +133,14 @@ def create(
     key: str | None = None,
     sync_system: bool = True,
 ) -> Issue:
-    issue = Issue(**data, key=key or next_key(db, data["issue_data"]), created_by_id=user_id, updated_by_id=user_id)
+    issue = Issue(**data, key=key or next_key(db, data["issue_date"]), created_by_id=user_id, updated_by_id=user_id)
     if issue.previous_system_status_id is None:
         sysobj = db.get(System, data["system_id"])
-        issue.previous_system_status_id = sysobj if sysobj else None
+        issue.previous_system_status_id = sysobj.status_id if sysobj else None
     db.add(issue)
     db.flush()
     db.refresh(issue)
-    audit.record(db, user_id=user_id, entity=ENTITY, entity_id=issue, label=issue.key, action="create", source=source)
+    audit.record(db, user_id=user_id, entity=ENTITY, entity_id=issue.id, label=issue.key, action="create", source=source)
     if sync_system:
         _sync_system_status(db, issue, user_id, source)
     return issue

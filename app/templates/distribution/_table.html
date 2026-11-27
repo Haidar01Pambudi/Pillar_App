@@ -1,0 +1,36 @@
+<div class="tbl-wrap">
+<table>
+  <thead>
+    <tr>
+      {% for column in columns %}<th>{{ column.label }}</th>{% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+  {% for system in rows %}
+    <tr>
+      {% for column in columns %}
+        {% if column.name == 'serial_number' %}
+          <td class="mono">
+            <a href="/systems/{{ system.id }}">{{ system.serial_number }}</a>
+            {% if system.needs_review %}<span class="chip warn">review</span>{% endif %}
+          </td>
+        {% else %}
+          <td>{{ show_value(system, column) }}</td>
+        {% endif %}
+      {% endfor %}
+    </tr>
+  {% else %}
+    <tr><td colspan="{{ columns|length }}" class="muted">No systems match.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<div class="pager small muted">
+  {{ total }} systems · page {{ filters.page }} / {{ pages }}
+  {% if filters.page > 1 %}
+    <a class="btn" hx-get="/systems?{{ qs(params, page=filters.page - 1) }}" hx-target="#systems-table" hx-push-url="true">‹ Prev</a>
+  {% endif %}
+  {% if filters.page < pages %}
+    <a class="btn" hx-get="/systems?{{ qs(params, page=filters.page + 1) }}" hx-target="#systems-table" hx-push-url="true">Next ›</a>
+  {% endif %}
+</div>
+</div>

@@ -20,7 +20,7 @@ class ValidationError(Exception):
 # ---------- parsing ----------
 def _parse(f, raw: Any, errors: dict[str, str]) -> Any:
     s = (str(raw).strip() if raw is not None else "")
-    if f.kind == bool:
+    if f.kind == "bool":
         if s in ("", "null"):
             return None if f.name != "needs_review" else False
         return s.lower() in ("1", "true", "yes", "on", "y")
@@ -52,13 +52,13 @@ def parse_form(db:Session, form: dict[str, Any], current: System | None = None):
         if v is None:
             continue
         if f.kind == "lookup":
-            item = db.get(LookupItem,v)
+            item = db.get(LookupItem, v)
             if not item or item.category != f.lookup:
                 errors[f.name] = "Unknown option"
-            elif f.kind == "province" and not db.get(Province,v):
-                errors[f.name] = "Unknown province"            
-            elif f.kind[f.name] == "version" and not db.get(SoftwareVersion,v):
-                errors[f.name] = "Unknown version"
+        elif f.kind == "province" and not db.get(Province, v):
+            errors[f.name] = "Unknown province"
+        elif f.kind == "version" and not db.get(SoftwareVersion, v):
+            errors[f.name] = "Unknown version"
 
     if data.get("city_id"):
         city = db.get(City, data["city_id"])
@@ -97,13 +97,13 @@ def display_snapshot(db:Session, data: dict[str, Any]) -> dict[str, Any]:
         model = {"lookup": LookupItem, "province": Province, "city": City, "version": SoftwareVersion}.get(f.kind)
         if model:
             obj = db.get(model,v)
-            out[f.name] = str(obj) if obj else v
+            out[f.name] = (getattr(obj, "value", None) or getattr(obj, "name", None) or str(obj)) if obj else v
     return out
 
 #-----------Commands------------
 def create(db:Session, data:dict[str, Any], user_id:int | None, source: str = "web")-> System:
     s = System(**data, created_by_id=user_id, updated_by_id=user_id)
-    db.add()
+    db.add(s)
     db.flush()
     audit.record(db, user_id=user_id, entity=ENTITY, entity_id=s.id, label=s.serial_number,
                  action="create", source=source)
@@ -126,7 +126,7 @@ def set_status(db:Session, s:System, status_id:int, user_id: int|None, source: s
     s.status_id = status_id
     s.updated_by_id = user_id
     db.flush()
-    db.refresh()
+    db.refresh(s)
     audit.record(db, user_id=user_id, entity=ENTITY, entity_id=s.id, label=s.serial_number, action="update",
                  field=LABELS["status_id"], old=old, new=s.status.value if s.status else None, source=source)
 
@@ -154,6 +154,7 @@ class Filter:
     sw_version_id: int | None = None
     project_year: int | None = None
     needs_review: bool = False
+    deleted: bool = False
     sort: str = "serial_number"
     page: int = 1
     extra: dict = field(default_factory=dict)
@@ -167,7 +168,7 @@ SORTABLE = {
 
 def _filtered(fl: Filter):
     q = select(System)
-    q = q.where(System.deleted_at.is_not(None) if fl.deleted else System.deleted_at(None))
+    q = q.where(System.deleted_at.is_not(None) if fl.deleted else System.deleted_at.is_(None))
     if fl.q:
         like = f"%{fl.q.strip()}%"
         q = q.where(or_(
@@ -179,13 +180,13 @@ def _filtered(fl: Filter):
         v = getattr(fl, col)
         if v:
             q = q.where(getattr(System, col) == v)
-        if fl.needs_review:
-            q = q.where(System.need_review.is_(True))
-        return q
+    if fl.needs_review:
+        q = q.where(System.needs_review.is_(True))
+    return q
 
 def search(db: Session, fl: Filter, page_size: int) -> tuple[list[System], int]:
     base = _filtered(fl)
-    total = db.scalar(select(func.count()).select_from(base.subquery)) or 0
+    total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
     col = SORTABLE.get(fl.sort.lstrip("-"), System.serial_number)
     order = col.desc() if fl.sort.startswith("-") else col.asc()
     rows = db.scalars(base.order_by(order, System.id).limit(page_size).offset((max(fl.page, 1)-1)* page_size))

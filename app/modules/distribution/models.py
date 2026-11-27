@@ -70,7 +70,7 @@ class System(IdMixin, TimestampMixin, UserStampMixin, SoftDeleteMixin, Base):
     remarks: Mapped[str | None] = mapped_column(Text)
 
     #Data Quailty
-    need_review : Mapped[bool] = mapped_column(BOOL, nullable=True, default=False)
+    needs_review: Mapped[bool] = mapped_column("need_review", BOOL, nullable=True, default=False)
     review_note : Mapped[str | None] = mapped_column(Text)
 
     province = relationship("Province", lazy="joined")

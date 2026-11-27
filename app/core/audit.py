@@ -83,6 +83,7 @@ def record_diff(
             db,
             user_id=user_id,
             entity=entity,
+            entity_id=entity_id,
             label=label,
             action="update",
             field=(display or {}).get(key, key),
@@ -92,3 +93,13 @@ def record_diff(
         )
         n += 1
     return n
+
+def history(db: Session, entity: str, entity_id: int, limit: int = 200) -> list[AuditLog]:
+    """Newest-first change log for one record."""
+    query = (
+        select(AuditLog)
+        .where(AuditLog.entity == entity, AuditLog.entity_id == entity_id)
+        .order_by(AuditLog.ts.desc(), AuditLog.id.desc())
+        .limit(limit)
+    )
+    return list(db.scalars(query))

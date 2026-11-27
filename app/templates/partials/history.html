@@ -1,0 +1,20 @@
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>When</th><th>User</th><th>Action</th><th>Field</th><th>Old</th><th>New</th><th>Source</th></tr></thead>
+  <tbody>
+  {% for change in history %}
+    <tr>
+      <td class="small">{{ change.ts|d }}</td>
+      <td>{{ change.user.full_name if change.user else '—' }}</td>
+      <td><span class="chip">{{ change.action }}</span></td>
+      <td>{{ change.field or '' }}</td>
+      <td class="muted">{{ change.old_value or '' }}</td>
+      <td>{{ change.new_value or '' }}</td>
+      <td class="small muted">{{ change.source }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="muted">No history.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

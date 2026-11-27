@@ -29,7 +29,7 @@ app.add_middleware(
     SessionMiddleware,
     secret_key=settings.secret_key,
     session_cookie="pillar_session",
-    max_age=settings.sesson_max_age,
+    max_age=settings.session_max_age,
     same_site="lax",
     https_only=settings.https_only_cookies,
 )
@@ -38,7 +38,7 @@ app.mount("/static", StaticFiles(directory=APP_FOLDER / "static"), name="static"
 
 app.include_router(AUTH_MODULE.router)
 
-for feature in load(settings.enable_modules):
+for feature in load(settings.enabled_modules):
     app.include_router(feature.router)
     for menu_link in feature.nav:
         templating.NAV.append(menu_link)

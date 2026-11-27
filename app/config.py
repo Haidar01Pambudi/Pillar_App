@@ -8,13 +8,13 @@ class Settings(BaseSettings):
     app_name: str = "Pillar Distribution"
     database_url: str = "postgresql+psycopg://pillar:pillar@localhost:5000/pillar"
     secret_key: str = "change-me"
-    sesson_max_age: int = 60*60*10
+    session_max_age: int = 60*60*10
     https_only_cookies: bool = False
     timezone: str = "Asia/Jakarta"
 
     # Only list modules whose __init__.py defines MODULE. Add the rest as you build them:
     # "dashboard", "distribution", "issues", "releases", "lookups", "admin"
-    enable_modules: list[str] = []
+    enabled_modules: list[str] = []
 
     page_size: int = 50
 

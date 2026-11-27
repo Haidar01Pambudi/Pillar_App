@@ -15,7 +15,7 @@ class NavItem:
     def __init__(self, label, path, permission):
         self.label = label
         self.path = path
-        self.perm = permission
+        self.permission = permission
 
 class Module:
     """One feature: its routes + its menu links."""

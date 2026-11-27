@@ -22,9 +22,9 @@ TECH = VIEW | {
 ENGINEER = TECH | {
     "system.create",
     "system.edit",
-    "system.detele",
-    "issue.detele",
-    "relese.edit",
+    "system.delete",
+    "issue.delete",
+    "release.edit",
 }
 
 ADMIN = ENGINEER | {
