@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Login · {{ settings.app_name }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width:360px;margin:60px auto">
+  <h1>{{ settings.app_name }}</h1>
+  {% if error %}<div class="alert bad">{{ error }}</div>{% endif %}
+  <form method="post" action="/login" class="form" style="grid-template-columns:1fr">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="f"><label>Username</label><input type="text" name="username" autocomplete="username" required autofocus></div>
+    <div class="f"><label>Password</label><input type="password" name="password" autocomplete="current-password" required></div>
+    <button class="primary">Log in</button>
+  </form>
+</div>
+{% endblock %}

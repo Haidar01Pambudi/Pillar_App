@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ settings.app_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+  {% block head %}{% endblock %}
+  <script src="/static/vendor/htmx.min.js" defer></script>
+</head>
+<body hx-headers='{"X-CSRF-Token": "{{ csrf }}"}'>
+{% if user %}
+<header class="top">
+  <a class="brand" href="/">{{ settings.app_name }}</a>
+  <nav>
+    {% for link in nav %}
+      <a href="{{ link.path }}" class="{{ 'on' if path.startswith(link.path) }}">{{ link.label }}</a>
+    {% endfor %}
+  </nav>
+  <div class="me">
+    <span><a href="/account" style="color:#fff">{{ user.full_name }}</a> · {{ user.role }}</span>
+    <form method="post" action="/logout">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <button>Logout</button>
+    </form>
+  </div>
+</header>
+{% endif %}
+<main>
+{% block content %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

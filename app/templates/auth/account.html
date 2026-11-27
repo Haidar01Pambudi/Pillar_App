@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Account</h1>
+<div class="card" style="max-width:420px">
+  <dl class="kv">
+    <dt>Username</dt><dd>{{ user.username }}</dd>
+    <dt>Name</dt><dd>{{ user.full_name }}</dd>
+    <dt>Role</dt><dd>{{ user.role }}</dd>
+  </dl>
+  <hr style="border:0;border-top:1px solid var(--border);margin:16px 0">
+  <h2>Change password</h2>
+  {% if error %}<div class="alert bad">{{ error }}</div>{% endif %}
+  {% if ok %}<div class="alert ok">{{ ok }}</div>{% endif %}
+  <form method="post" action="/account/password" class="form" style="grid-template-columns:1fr">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <div class="f"><label>Current</label><input type="password" name="current" required></div>
+    <div class="f"><label>New (min 10)</label><input type="password" name="new" minlength="10" required></div>
+    <div class="f"><label>Repeat</label><input type="password" name="repeat" minlength="10" required></div>
+    <button class="primary">Save</button>
+  </form>
+</div>
+{% endblock %}
