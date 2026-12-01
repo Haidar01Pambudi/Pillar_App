@@ -1,0 +1,22 @@
+<div class="icard" id="icard-{{ issue.id }}">
+  <div class="k"><a href="/issues/{{ issue.id }}">{{ issue.key }}</a> · <span class="mono">{{ issue.system.serial_number }}</span></div>
+  <div class="t">{{ issue.title }}</div>
+  <div class="meta">
+    {% if issue.priority %}
+      <span class="chip" style="color:{{ issue.priority.meta.get('color', 'inherit') }}">{{ issue.priority.value }}</span>
+    {% endif %}
+    {% if issue.category %}<span class="chip">{{ issue.category.value }}</span>{% endif %}
+    {% if issue.age_bucket %}<span class="chip">{{ issue.age_bucket }}</span>{% endif %}
+    <span class="muted">{{ issue.pic.full_name if issue.pic else 'unassigned' }}</span>
+
+    {% if can('issue.edit') %}
+    {# pick new status -> htmx posts it, server answers with new card #}
+    <select name="status_id" hx-post="/issues/{{ issue.id }}/status" hx-trigger="change"
+            hx-target="#icard-{{ issue.id }}" hx-swap="outerHTML" title="Move">
+      {% for status in options.issue_status %}
+        <option value="{{ status.id }}" {{ 'selected' if status.id == issue.status_id }}>{{ status.value }}</option>
+      {% endfor %}
+    </select>
+    {% endif %}
+  </div>
+</div>

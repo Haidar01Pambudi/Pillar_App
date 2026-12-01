@@ -1,0 +1,45 @@
+{% if view == 'list' %}
+<div class="tbl-wrap"><table>
+  <thead>
+    <tr><th>Key</th><th>Serial</th><th>Customer</th><th>Title</th><th>Status</th><th>Category</th><th>Priority</th><th>PIC</th><th>Date</th><th>Days</th><th>Age</th></tr>
+  </thead>
+  <tbody>
+  {% for issue in rows %}
+    <tr>
+      <td class="mono"><a href="/issues/{{ issue.id }}">{{ issue.key }}</a></td>
+      <td class="mono"><a href="/systems/{{ issue.system.id }}">{{ issue.system.serial_number }}</a></td>
+      <td>{{ issue.system.customer.value if issue.system.customer else '' }}</td>
+      <td>{{ issue.title }}</td>
+      <td><span class="dot" style="background:{{ issue.status.meta.get('color', '#999') }}"></span>{{ issue.status.value }}</td>
+      <td>{{ issue.category.value if issue.category else '' }}</td>
+      <td>
+        {% if issue.priority %}
+          <span style="color:{{ issue.priority.meta.get('color', 'inherit') }}">{{ issue.priority.value }}</span>
+        {% endif %}
+      </td>
+      <td>{{ issue.pic.full_name if issue.pic else '' }}</td>
+      <td>{{ issue.issue_date|d }}</td>
+      <td>{{ issue.days_open }}</td>
+      <td>{% if issue.age_bucket %}<span class="chip">{{ issue.age_bucket }}</span>{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="11" class="muted">No issues.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+
+{% else %}
+<div class="board">
+  {% for column in columns %}
+  <div class="col">
+    <h3>
+      <span><span class="dot" style="background:{{ column.status.meta.get('color', '#999') }}"></span>{{ column.status.value }}</span>
+      <span>{{ column.issues|length }}</span>
+    </h3>
+    {% for issue in column.issues %}
+      {% include "issues/_card.html" %}
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

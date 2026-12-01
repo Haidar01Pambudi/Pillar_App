@@ -20,7 +20,7 @@ class Issue(IdMixin, TimestampMixin, UserStampMixin, SoftDeleteMixin, Base):
     key: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
     system_id: Mapped[int] = mapped_column(ForeignKey("system.id", ondelete="RESTRICT"), nullable=False, index=True)
 
-    tittle: Mapped[str] = mapped_column(String(200), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     
     issue_date: Mapped[date] = mapped_column(Date, nullable=False)
@@ -80,8 +80,8 @@ class IssueComment(IdMixin, TimestampMixin, Base):
     __tablename__ = "issue_comment"
 
     issue_id: Mapped[int] = mapped_column(ForeignKey("issue.id", ondelete="CASCADE"), nullable=False, index=True)
-    author_id: Mapped[int] = mapped_column(ForeignKey("app_user.id", ondelete="SET NULL"))
-    body: Mapped[str] = mapped_column(Text,nullable=True)
+    author_id: Mapped[int | None] = mapped_column(ForeignKey("app_user.id", ondelete="SET NULL"))
+    body: Mapped[str] = mapped_column(Text, nullable=False)
 
     issue: Mapped[Issue] = relationship(back_populates="comments")
     author = relationship("User", lazy="joined")

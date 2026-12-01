@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Issues · {{ settings.app_name }}{% endblock %}
+{% block content %}
+<div class="bar">
+  <h1 style="margin:0">Issues</h1>
+  <a class="btn {{ 'primary' if view == 'board' }}" href="/issues?{{ qs(params, view='board') }}">Board</a>
+  <a class="btn {{ 'primary' if view == 'list' }}" href="/issues?{{ qs(params, view='list') }}">List</a>
+  <span class="spacer"></span>
+  {% if can('issue.create') %}<a class="btn primary" href="/issues/new">+ New issue</a>{% endif %}
+</div>
+
+<form class="bar" hx-get="/issues" hx-target="#issue-results" hx-push-url="true"
+      hx-trigger="input changed delay:300ms from:input[name=q], change from:select, change from:input[type=checkbox]">
+  <input type="hidden" name="view" value="{{ view }}">
+  <input type="search" name="q" value="{{ filters.q }}" placeholder="Key, title, serial, text…" style="min-width:240px">
+
+  <select name="priority_id">
+    <option value="">All priority</option>
+    {% for option in options.issue_priority %}
+      <option value="{{ option.id }}" {{ 'selected' if filters.priority_id == option.id }}>{{ option.value }}</option>
+    {% endfor %}
+  </select>
+
+  <select name="category_id">
+    <option value="">All category</option>
+    {% for option in options.issue_category %}
+      <option value="{{ option.id }}" {{ 'selected' if filters.category_id == option.id }}>{{ option.value }}</option>
+    {% endfor %}
+  </select>
+
+  <select name="customer_id">
+    <option value="">All customers</option>
+    {% for option in options.customer %}
+      <option value="{{ option.id }}" {{ 'selected' if filters.customer_id == option.id }}>{{ option.value }}</option>
+    {% endfor %}
+  </select>
+
+  <select name="pic_id">
+    <option value="">Any PIC</option>
+    {% for person in people %}
+      <option value="{{ person.id }}" {{ 'selected' if filters.pic_id == person.id }}>{{ person.full_name }}</option>
+    {% endfor %}
+  </select>
+
+  <label class="small"><input type="checkbox" name="open" value="1" {{ 'checked' if filters.open_only }}> Open only</label>
+</form>
+
+{# reloads itself when a card changes status (server sends HX-Trigger: issueMoved) #}
+<div id="issue-results" hx-get="/issues?{{ qs(params) }}" hx-trigger="issueMoved from:body" hx-target="this">
+  {% include "issues/_results.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}{{ issue.key }} · {{ settings.app_name }}{% endblock %}
+{% block content %}
+{% set system = issue.system %}
+{% set link = issue.documentation_url or '' %}
+
+<div class="bar">
+  <span class="mono muted">{{ issue.key }}</span>
+  <h1 style="margin:0">{{ issue.title }}</h1>
+  {% if issue.deleted_at %}<span class="chip warn">deleted</span>{% endif %}
+  <span class="spacer"></span>
+
+  {% if not issue.deleted_at %}
+    {% if can('issue.edit') %}
+      <form method="post" action="/issues/{{ issue.id }}/status" class="bar" style="margin:0">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        <select name="status_id" onchange="this.form.submit()">
+          {% for status in statuses %}
+            <option value="{{ status.id }}" {{ 'selected' if status.id == issue.status_id }}>{{ status.value }}</option>
+          {% endfor %}
+        </select>
+      </form>
+      <a class="btn primary" href="/issues/{{ issue.id }}/edit">Edit</a>
+    {% endif %}
+    {% if can('issue.delete') %}
+      <form method="post" action="/issues/{{ issue.id }}/delete" onsubmit="return confirm('Delete {{ issue.key }}?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        <button class="danger">Delete</button>
+      </form>
+    {% endif %}
+  {% elif can('trash.restore') %}
+    <form method="post" action="/admin/trash/issue/{{ issue.id }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <button class="primary">Restore</button>
+    </form>
+  {% endif %}
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>Details</h2>
+    <dl class="kv">
+      <dt>Status</dt>
+      <dd><span class="dot" style="background:{{ issue.status.meta.get('color', '#999') }}"></span>{{ issue.status.value }}</dd>
+      <dt>Priority</dt><dd>{{ issue.priority.value if issue.priority else '—' }}</dd>
+      <dt>Category</dt><dd>{{ issue.category.value if issue.category else '—' }}</dd>
+      <dt>PIC</dt><dd>{{ issue.pic.full_name if issue.pic else '—' }}</dd>
+      <dt>Issue Date</dt><dd>{{ issue.issue_date|d }}</dd>
+      <dt>Closed Date</dt><dd>{{ issue.closed_date|d or '—' }}</dd>
+      <dt>Days {{ 'to resolve' if issue.is_closed else 'open' }}</dt>
+      <dd>{{ issue.days_open }}{% if issue.age_bucket %} <span class="chip">{{ issue.age_bucket }}</span>{% endif %}</dd>
+      <dt>Documentation</dt>
+      <dd>
+        {# only real web links become clickable #}
+        {% if link.startswith('http://') or link.startswith('https://') %}
+          <a href="{{ link }}" target="_blank" rel="noopener">open</a>
+        {% elif link %}
+          {{ link }}
+        {% else %}
+          —
+        {% endif %}
+      </dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <h2>System</h2>
+    <dl class="kv">
+      <dt>Serial</dt><dd class="mono"><a href="/systems/{{ system.id }}">{{ system.serial_number }}</a></dd>
+      <dt>Customer</dt><dd>{{ system.customer.value if system.customer else '—' }}</dd>
+      <dt>Customer Detail</dt><dd>{{ system.customer_detail or '—' }}</dd>
+      <dt>Region</dt>
+      <dd>{{ system.province.name if system.province else '—' }}{% if system.city %} · {{ system.city.name }}{% endif %}</dd>
+      <dt>System Type</dt><dd>{{ system.system_type.value if system.system_type else '—' }}</dd>
+      <dt>SW at report</dt>
+      <dd>{% if issue.sw_version %}<a href="/releases/{{ issue.sw_version.id }}">{{ issue.sw_version.name }}</a>{% else %}—{% endif %}</dd>
+      <dt>SW now</dt>
+      <dd>{% if system.sw_version %}<a href="/releases/{{ system.sw_version.id }}">{{ system.sw_version.name }}</a>{% else %}—{% endif %}</dd>
+      <dt>Fixed in</dt>
+      <dd>{% if issue.fixed_in_version %}<a href="/releases/{{ issue.fixed_in_version.id }}">{{ issue.fixed_in_version.name }}</a>{% else %}—{% endif %}</dd>
+      <dt>System status</dt>
+      <dd>
+        {{ issue.previous_system_status.value if issue.previous_system_status else '—' }}
+        →
+        {{ issue.current_system_status.value if issue.current_system_status else '—' }}
+      </dd>
+    </dl>
+  </div>
+</div>
+
+<div class="grid g3" style="margin-top:16px">
+  <div class="card"><h3>Description</h3><div style="white-space:pre-wrap">{{ issue.description or '—' }}</div></div>
+  <div class="card"><h3>Action Taken</h3><div style="white-space:pre-wrap">{{ issue.action_taken or '—' }}</div></div>
+  <div class="card"><h3>Remarks</h3><div style="white-space:pre-wrap">{{ issue.remarks or '—' }}</div></div>
+</div>
+
+<h2 id="comments" style="margin-top:24px">Comments ({{ issue.comments|length }})</h2>
+<div class="card">
+  {% for comment in issue.comments %}
+    <div class="comment">
+      <div class="small muted">{{ comment.author.full_name if comment.author else '—' }} · {{ comment.created_at|d }}</div>
+      <div style="white-space:pre-wrap">{{ comment.body }}</div>
+    </div>
+  {% else %}
+    <p class="muted">No comments.</p>
+  {% endfor %}
+
+  {% if can('issue.comment') and not issue.deleted_at %}
+  <form method="post" action="/issues/{{ issue.id }}/comment">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <textarea name="body" placeholder="Add comment, findings, next step…" required></textarea>
+    <button class="primary" style="margin-top:8px">Comment</button>
+  </form>
+  {% endif %}
+</div>
+
+<h2 style="margin-top:24px">History</h2>
+{% include "partials/history.html" %}
+{% endblock %}

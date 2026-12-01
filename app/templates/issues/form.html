@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{# one dropdown with label + error. label_attribute: 'value' for lists, 'name' for versions, 'full_name' for people #}
+{% macro dropdown(field_name, label, choices, label_attribute='value') %}
+<div class="f {{ 'has-err' if errors.get(field_name) }}">
+  <label>{{ label }}</label>
+  <select name="{{ field_name }}">
+    <option value="">—</option>
+    {% for choice in choices %}
+      <option value="{{ choice.id }}" {{ 'selected' if values.get(field_name) == choice.id }}>{{ choice[label_attribute] }}</option>
+    {% endfor %}
+  </select>
+  {% if errors.get(field_name) %}<span class="err">{{ errors[field_name] }}</span>{% endif %}
+</div>
+{% endmacro %}
+
+{% block content %}
+<div class="bar">
+  {% if issue %}
+    <h1 style="margin:0">Edit {{ issue.key }}</h1>
+  {% else %}
+    <h1 style="margin:0">New issue</h1>
+  {% endif %}
+  <span class="spacer"></span>
+  {% if issue %}
+    <a class="btn" href="/issues/{{ issue.id }}">Cancel</a>
+  {% else %}
+    <a class="btn" href="/issues">Cancel</a>
+  {% endif %}
+</div>
+
+{% if errors %}<div class="alert bad">Fix {{ errors|length }} field(s).</div>{% endif %}
+
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+
+  <fieldset><legend>Issue</legend><div class="form">
+    <div class="f {{ 'has-err' if errors.serial_number }}">
+      <label>Serial Number *</label>
+      <input name="serial_number" class="mono" value="{{ values.get('serial_number') or '' }}" required>
+      {% if errors.serial_number %}<span class="err">{{ errors.serial_number }}</span>{% endif %}
+    </div>
+    <div class="f wide {{ 'has-err' if errors.title }}">
+      <label>Title *</label>
+      <input name="title" value="{{ values.get('title') or '' }}" required maxlength="200">
+      {% if errors.title %}<span class="err">{{ errors.title }}</span>{% endif %}
+    </div>
+    <div class="f wide">
+      <label>Description</label>
+      <textarea name="description">{{ values.get('description') or '' }}</textarea>
+    </div>
+    <div class="f {{ 'has-err' if errors.issue_date }}">
+      <label>Issue Date</label>
+      <input type="date" name="issue_date" value="{{ values.get('issue_date') or '' }}">
+      {% if errors.issue_date %}<span class="err">{{ errors.issue_date }}</span>{% endif %}
+    </div>
+    {{ dropdown('status_id', 'Status *', options.issue_status) }}
+    {{ dropdown('category_id', 'Category', options.issue_category) }}
+    {{ dropdown('priority_id', 'Priority', options.issue_priority) }}
+    {{ dropdown('pic_id', 'PIC', people, 'full_name') }}
+    <div class="f {{ 'has-err' if errors.closed_date }}">
+      <label>Closed Date (auto when Closed)</label>
+      <input type="date" name="closed_date" value="{{ values.get('closed_date') or '' }}">
+      {% if errors.closed_date %}<span class="err">{{ errors.closed_date }}</span>{% endif %}
+    </div>
+  </div></fieldset>
+
+  <fieldset><legend>System status & software</legend><div class="form">
+    {{ dropdown('previous_system_status_id', 'Previous Status', options.system_status) }}
+    {{ dropdown('current_system_status_id', 'Current Status (updates system)', options.system_status) }}
+    {{ dropdown('sw_version_id', 'SW Version at report (default: system)', versions, 'name') }}
+    {{ dropdown('fixed_in_version_id', 'Fixed In Version', versions, 'name') }}
+  </div></fieldset>
+
+  <fieldset><legend>Resolution</legend><div class="form">
+    <div class="f wide">
+      <label>Action Taken</label>
+      <textarea name="action_taken">{{ values.get('action_taken') or '' }}</textarea>
+    </div>
+    <div class="f wide">
+      <label>Remarks</label>
+      <textarea name="remarks">{{ values.get('remarks') or '' }}</textarea>
+    </div>
+    <div class="f wide">
+      <label>Documentation URL</label>
+      <input type="url" name="documentation_url" value="{{ values.get('documentation_url') or '' }}" placeholder="https://…">
+    </div>
+  </div></fieldset>
+
+  <button class="primary">Save</button>
+</form>
+{% endblock %}

@@ -65,16 +65,16 @@ def parse_form(db: Session, form: dict[str, Any]) -> dict[str, Any]:
     for i in ("description", "action_taken", "remarks", "documentation_url"):
         data[i] = (str(form.get(i) or "").strip() or None)
 
-    for j in ("issue_date", "Closed_date"):
+    for j in ("issue_date", "closed_date"):
         s = str(form.get(j) or "").strip()
         try:
-            data[j] = date.formisoformat(s) if s else None
+            data[j] = date.fromisoformat(s) if s else None
         except ValueError:
             errors[j] = "invalid date"
     if not data.get("issue_date") and "issue_date" not in errors:
         data["issue_date"] = date.today()
 
-    for k, cat in LOOKUP_FIELDS.items:
+    for k, cat in LOOKUP_FIELDS.items():
         data[k] = _int(form.get(k))
         if data[k]:
             item = db.get(LookupItem, data[k])
@@ -90,7 +90,7 @@ def parse_form(db: Session, form: dict[str, Any]) -> dict[str, Any]:
         data[k] = _int(form.get(k))
         if data[k] and not db.get(SoftwareVersion, data[k]):
             errors[k] = "Unknown version"
-    if data["sw_version_id"] is None and System:
+    if data["sw_version_id"] is None and system:
         data["sw_version_id"] = system.sw_version_id
 
     status = db.get(LookupItem, data["status_id"]) if data.get("status_id") else None
@@ -167,7 +167,7 @@ def set_status(db: Session, issue: Issue, status_id: int, user_id: int | None) -
     update(db, issue, data, user_id) 
 
 def add_comment(db: Session, issue:Issue, body:str, user_id: int | None) -> IssueComment:
-    c = IssueComment(issue.id, author_id=user_id, body=body.strip())
+    c = IssueComment(issue_id=issue.id, author_id=user_id, body=body.strip())
     db.add(c)
     audit.record(db, user_id=user_id, entity=ENTITY, entity_id=issue.id, label=issue.key, action="comment",
                  new=body.strip()[:500])
@@ -201,20 +201,20 @@ def search(db: Session, fl: Filters, limit: int = 500) -> list[Issue]:
     q = q.where(Issue.deleted_by_id.is_not(None) if fl.deleted else Issue.deleted_at.is_(None))
     if fl.q:
         like = f"%{fl.q.strip()}%"
-        q = q.where(or_(Issue.key.ilike(like), Issue.tittle.ilike(like), Issue.description.ilike(like),
+        q = q.where(or_(Issue.key.ilike(like), Issue.title.ilike(like), Issue.description.ilike(like),
                         Issue.remarks.ilike(like), Issue.action_taken.ilike(like), System.serial_number.ilike(like)))
     for k in ("status_id", "category_id", "priority_id", "pic_id", "system_id"):
         v = getattr(fl, k)
         if v:
             q = q.where(getattr(Issue,k)==v)
-        if fl.customer_id:
-            q = q.where(System.customer_id == fl.customer_id)
-        if fl.open_only:
-            closed = select(LookupItem.id).where(LookupItem.category == "issue_status",
-                                                 LookupItem.meta["closed"].as_boolean().is_(True))
-            q = q.where(Issue.status_id.not_in(closed))
-        q = q.order_by(Issue.issue_date.desc(), Issue.id.desc()).limit(limit)
-        return list(db.scalars(q).unique())
+    if fl.customer_id:
+        q = q.where(System.customer_id == fl.customer_id)
+    if fl.open_only:
+        closed = select(LookupItem.id).where(LookupItem.category == "issue_status",
+                                             LookupItem.meta["closed"].as_boolean().is_(True))
+        q = q.where(Issue.status_id.not_in(closed))
+    q = q.order_by(Issue.issue_date.desc(), Issue.id.desc()).limit(limit)
+    return list(db.scalars(q).unique())
 
 def technicians(db: Session) -> list[User]:
     return list(db.scalars(select(User).where(User.is_active.is_(True)).order_by(User.full_name)))
