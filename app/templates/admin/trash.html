@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Trash</h1>
+<div class="grid g2">
+  <div>
+    <h2>Systems ({{ systems|length }})</h2>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Serial</th><th>Project</th><th>Deleted</th><th></th></tr></thead>
+      <tbody>
+      {% for system in systems %}
+        <tr>
+          <td class="mono"><a href="/systems/{{ system.id }}">{{ system.serial_number }}</a></td>
+          <td>{{ system.project_name or '' }}</td>
+          <td class="small">{{ system.deleted_at|d }}</td>
+          <td>
+            <form method="post" action="/admin/trash/system/{{ system.id }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf }}">
+              <button>Restore</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="muted">Empty.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+
+  <div>
+    <h2>Issues ({{ issues|length }})</h2>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Key</th><th>Title</th><th>Deleted</th><th></th></tr></thead>
+      <tbody>
+      {% for issue in issues %}
+        <tr>
+          <td class="mono"><a href="/issues/{{ issue.id }}">{{ issue.key }}</a></td>
+          <td>{{ issue.title }}</td>
+          <td class="small">{{ issue.deleted_at|d }}</td>
+          <td>
+            <form method="post" action="/admin/trash/issue/{{ issue.id }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf }}">
+              <button>Restore</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="muted">Empty.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+</div>
+{% endblock %}

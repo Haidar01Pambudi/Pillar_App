@@ -17,6 +17,7 @@ router = APIRouter(tags=["auth"])
 AUTH_MODULE = Module(name="auth", router=router, nav=[])
 MODULE = AUTH_MODULE
 MIN_PASSWORD_LENGTH = 12
+DUMMY_HASH = hash_password("dummy-password-for-timing")
 
 def safe_next_url(next_url):
     """Only allow links inside this site. Blocks '//evil.com' and 'https://evil.com'."""
@@ -43,6 +44,8 @@ async def login(request:Request, db: Session = Depends(get_db)):
 
     user = db.scalar(select(User).where(func.lower(User.username) == username))
 
+    if user is None:
+        verify_password(password, DUMMY_HASH)  # same time cost whether or not the user exists
     login_ok = True
     if user is None:
         login_ok = False
@@ -82,7 +85,7 @@ async def change_password(request: Request, user: User = Depends(current_user), 
     if not verify_password(current_password, user.password_hash):
         error = "Current password wrong"
     elif len(new_password) < MIN_PASSWORD_LENGTH:
-        error = "New Password: min 10 characters"
+        error = "New Password: min 12 characters"
     elif new_password != repeat_password:
         error = "New passwords do not match"
 
@@ -92,5 +95,3 @@ async def change_password(request: Request, user: User = Depends(current_user), 
     user.password_hash = hash_password(new_password)
     db.commit()
     return render(request, "auth/account.html", {"ok": "Password changed"})
-
-MODULE = Module(name="auth", router=router)

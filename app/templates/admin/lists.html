@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Lists (dropdown values)</h1>
+
+<div class="bar">
+  {% for key, label in categories.items() %}
+    <a class="btn {{ 'primary' if key == category }}" href="/lists?category={{ key }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+<div class="tbl-wrap"><table>
+  <thead><tr><th>Value</th><th>Order</th><th>Active</th><th>Meta</th><th></th></tr></thead>
+  <tbody>
+  {% for item in items %}
+    {# a <form> cannot sit inside <tr>: inputs join their row's form by form="item-ID" #}
+    <tr>
+      <td><input form="item-{{ item.id }}" name="value" value="{{ item.value }}" style="width:100%"></td>
+      <td><input form="item-{{ item.id }}" name="sort_order" type="number" value="{{ item.sort_order }}" style="width:80px"></td>
+      <td>
+        <select form="item-{{ item.id }}" name="is_active">
+          <option value="1" {{ 'selected' if item.is_active }}>Yes</option>
+          <option value="0" {{ 'selected' if not item.is_active }}>No</option>
+        </select>
+      </td>
+      <td class="small mono muted">{{ item.meta|tojson if item.meta else '' }}</td>
+      <td>
+        <form id="item-{{ item.id }}" method="post" action="/lists/item/{{ item.id }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <button>Save</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+
+<form method="post" action="/lists/{{ category }}" class="bar" style="margin-top:12px">
+  <input type="hidden" name="csrf_token" value="{{ csrf }}">
+  <input name="value" placeholder="New {{ categories[category] }} value" required>
+  <button class="primary">Add</button>
+</form>
+
+<p class="small muted">Set Active = No instead of deleting: old records keep their value, new forms hide it.</p>
+{% endblock %}

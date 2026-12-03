@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Users</h1>
+
+{% if temporary %}
+  <div class="alert ok">
+    Temporary password for <b>{{ temporary[0] }}</b>: <span class="mono">{{ temporary[1] }}</span>
+    — shown once. User changes it under Account.
+  </div>
+{% endif %}
+
+<div class="tbl-wrap"><table>
+  <thead><tr><th>Username</th><th>Full name</th><th>Role</th><th>Active</th><th>Last login</th><th>Reset pw</th><th></th></tr></thead>
+  <tbody>
+  {% for person in rows %}
+    <tr>
+      <td class="mono">
+        {{ person.username }}
+        {% if not person.password_hash %}<span class="chip warn">no login</span>{% endif %}
+      </td>
+      <td><input form="user-{{ person.id }}" name="full_name" value="{{ person.full_name }}"></td>
+      <td>
+        <select form="user-{{ person.id }}" name="role">
+          {% for role in roles %}<option value="{{ role }}" {{ 'selected' if person.role == role }}>{{ role }}</option>{% endfor %}
+        </select>
+      </td>
+      <td>
+        <select form="user-{{ person.id }}" name="is_active">
+          <option value="1" {{ 'selected' if person.is_active }}>Yes</option>
+          <option value="0" {{ 'selected' if not person.is_active }}>No</option>
+        </select>
+      </td>
+      <td class="small">{{ person.last_login_at|d or '—' }}</td>
+      <td><input form="user-{{ person.id }}" type="checkbox" name="reset_password" value="1"></td>
+      <td>
+        <form id="user-{{ person.id }}" method="post" action="/admin/users/{{ person.id }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <button>Save</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+
+<fieldset style="margin-top:24px">
+  <legend>New user</legend>
+  <form method="post" action="/admin/users" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <div class="f"><label>Username *</label><input name="username" required pattern="[a-zA-Z0-9._\-]+"></div>
+    <div class="f"><label>Full name</label><input name="full_name"></div>
+    <div class="f">
+      <label>Role</label>
+      <select name="role">
+        {% for role in roles %}<option value="{{ role }}" {{ 'selected' if role == 'technician' }}>{{ role }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="f"><button class="primary">Create (temp password)</button></div>
+  </form>
+</fieldset>
+
+<p class="small muted">admin = everything · engineer = systems, issues, releases · technician = view + issues · viewer = read only.</p>
+{% endblock %}

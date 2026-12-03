@@ -20,4 +20,7 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    settings = Settings()
+    if settings.secret_key in ("", "change-me", "CHANGE_ME"):
+        raise RuntimeError("PILLAR_SECRET_KEY is not set. Put a long random value in .env")
+    return settings

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Audit log</h1>
+
+<form class="bar" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Serial / issue key / label">
+  <select name="entity">
+    <option value="">All entities</option>
+    {% for name in entities %}<option {{ 'selected' if entity == name }}>{{ name }}</option>{% endfor %}
+  </select>
+  <button>Filter</button>
+</form>
+
+<div class="tbl-wrap"><table>
+  <thead><tr><th>When</th><th>User</th><th>Entity</th><th>Label</th><th>Action</th><th>Field</th><th>Old</th><th>New</th><th>Source</th></tr></thead>
+  <tbody>
+  {% for change in rows %}
+    <tr>
+      <td class="small">{{ change.ts|d }}</td>
+      <td>{{ change.user.full_name if change.user else '—' }}</td>
+      <td>{{ change.entity }}</td>
+      <td class="mono">
+        {% if change.entity == 'system' %}
+          <a href="/systems/{{ change.entity_id }}">{{ change.entity_label }}</a>
+        {% elif change.entity == 'issue' %}
+          <a href="/issues/{{ change.entity_id }}">{{ change.entity_label }}</a>
+        {% else %}
+          {{ change.entity_label or '' }}
+        {% endif %}
+      </td>
+      <td><span class="chip">{{ change.action }}</span></td>
+      <td>{{ change.field or '' }}</td>
+      <td class="muted">{{ (change.old_value or '')[:80] }}</td>
+      <td>{{ (change.new_value or '')[:80] }}</td>
+      <td class="small muted">{{ change.source }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="9" class="muted">Nothing.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<p class="small muted">Latest 500 rows.</p>
+{% endblock %}

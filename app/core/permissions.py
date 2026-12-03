@@ -46,5 +46,5 @@ def has_permission(role: str | None, permission: str) -> bool:
         return False
     try:
         return permission in ROLE_PERMISSIONS[Role(role)]
-    except:
+    except (ValueError, KeyError):
         return False

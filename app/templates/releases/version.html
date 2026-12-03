@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}{{ version.name }} · {{ settings.app_name }}{% endblock %}
+{% block content %}
+<div class="bar">
+  <a href="/releases" class="muted">Releases</a><span class="muted">/</span>
+  <h1 style="margin:0">{{ version.name }}</h1>
+  {% if version.is_recommended %}<span class="chip" style="color:var(--ok)">recommended</span>{% endif %}
+  <span class="muted">{{ version.released_on|d }}</span>
+</div>
+
+<div class="grid g2">
+  <div>
+    <div class="card" style="margin-bottom:16px">
+      <h2>Summary</h2>
+      {% if version.summary %}
+        <div class="md">{{ version.summary|md }}</div>
+      {% else %}
+        <p class="muted">—</p>
+      {% endif %}
+
+      {% if can('release.edit') %}
+      <details style="margin-top:10px">
+        <summary class="small">Edit version</summary>
+        <form method="post" action="/releases/{{ version.id }}/edit" class="form" style="margin-top:8px">
+          <input type="hidden" name="csrf_token" value="{{ csrf }}">
+          <div class="f"><label>Released on</label><input type="date" name="released_on" value="{{ version.released_on or '' }}"></div>
+          <div class="f">
+            <label>Recommended</label>
+            <select name="is_recommended">
+              <option value="0">No</option>
+              <option value="1" {{ 'selected' if version.is_recommended }}>Yes</option>
+            </select>
+          </div>
+          <div class="f wide"><label>Summary (Markdown)</label><textarea name="summary">{{ version.summary or '' }}</textarea></div>
+          <div class="f"><button class="primary">Save</button></div>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+
+    <h2>Notes</h2>
+    {% for note in version.notes %}
+      <div class="card" id="note-{{ note.id }}" style="margin-bottom:12px">
+        <div class="bar" style="margin-bottom:6px">
+          {% if note.kind %}<span class="chip">{{ note.kind.value }}</span>{% endif %}
+          <b>{{ note.title }}</b>
+          <span class="spacer"></span>
+          <span class="small muted">{{ note.author.full_name if note.author else '' }} · {{ note.created_at|d }}</span>
+          {% if can('release.edit') %}
+          <form method="post" action="/releases/notes/{{ note.id }}/delete" onsubmit="return confirm('Delete note?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf }}">
+            <button class="danger small">×</button>
+          </form>
+          {% endif %}
+        </div>
+        <div class="md">{{ note.body|md }}</div>
+      </div>
+    {% else %}
+      <p class="muted">No notes yet.</p>
+    {% endfor %}
+
+    {% if can('release.edit') %}
+    <fieldset>
+      <legend>Add note</legend>
+      <form method="post" action="/releases/{{ version.id }}/notes" class="form">
+        <input type="hidden" name="csrf_token" value="{{ csrf }}">
+        <div class="f">
+          <label>Kind</label>
+          <select name="kind_id">
+            {% for kind in kinds %}<option value="{{ kind.id }}">{{ kind.value }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="f wide"><label>Title *</label><input name="title" required maxlength="200"></div>
+        <div class="f wide">
+          <label>Body (Markdown: steps, known issues, fixes)</label>
+          <textarea name="body" style="min-height:160px"></textarea>
+        </div>
+        <div class="f"><button class="primary">Add note</button></div>
+      </form>
+    </fieldset>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom:16px">
+      <h2>Issues reported on {{ version.name }} ({{ reported|length }})</h2>
+      {% for issue in reported %}
+        <div><a class="mono" href="/issues/{{ issue.id }}">{{ issue.key }}</a> {{ issue.title }} <span class="chip">{{ issue.status.value }}</span></div>
+      {% else %}
+        <p class="muted">None.</p>
+      {% endfor %}
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2>Fixed in {{ version.name }} ({{ fixed|length }})</h2>
+      {% for issue in fixed %}
+        <div><a class="mono" href="/issues/{{ issue.id }}">{{ issue.key }}</a> {{ issue.title }}</div>
+      {% else %}
+        <p class="muted">None.</p>
+      {% endfor %}
+    </div>
+
+    <div class="card">
+      <h2>Systems on {{ version.name }} ({{ systems|length }})</h2>
+      <div style="max-height:360px;overflow:auto">
+      {% for system in systems %}
+        <div>
+          <a class="mono" href="/systems/{{ system.id }}">{{ system.serial_number }}</a>
+          <span class="small muted">{{ system.customer.value if system.customer else '' }} · {{ system.customer_detail or '' }}</span>
+        </div>
+      {% else %}
+        <p class="muted">None.</p>
+      {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

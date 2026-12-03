@@ -20,7 +20,7 @@ LABELS = {
     "closed_date": "Closed Date", "status_id": "Status", "category_id": "Category", "priority_id": "Priority",
     "pic_id": "PIC", "previous_system_status_id": "Previous Status", "current_system_status_id": "Current Status",
     "sw_version_id": "SW Version", "fixed_in_version_id": "Fixed In", "action_taken": "Action Taken",
-    "remarks": "Remaks", "documentation_url":"Documentation",
+    "remarks": "Remarks", "documentation_url":"Documentation",
 }
 
 LOOKUP_FIELDS = {
@@ -198,7 +198,7 @@ class Filters:
 
 def search(db: Session, fl: Filters, limit: int = 500) -> list[Issue]:
     q = select(Issue).join(Issue.system)
-    q = q.where(Issue.deleted_by_id.is_not(None) if fl.deleted else Issue.deleted_at.is_(None))
+    q = q.where(Issue.deleted_at.is_not(None) if fl.deleted else Issue.deleted_at.is_(None))
     if fl.q:
         like = f"%{fl.q.strip()}%"
         q = q.where(or_(Issue.key.ilike(like), Issue.title.ilike(like), Issue.description.ilike(like),

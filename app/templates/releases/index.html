@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Releases · {{ settings.app_name }}{% endblock %}
+{% block content %}
+<h1>Software versions & release notes</h1>
+
+<div class="tbl-wrap"><table>
+  <thead><tr><th>Version</th><th>Product</th><th>Released</th><th>Systems on it</th><th>Notes</th><th>Summary</th></tr></thead>
+  <tbody>
+  {% for version in versions %}
+    <tr>
+      <td>
+        <a href="/releases/{{ version.id }}"><b>{{ version.name }}</b></a>
+        {% if version.is_recommended %}<span class="chip" style="color:var(--ok)">recommended</span>{% endif %}
+      </td>
+      <td>{{ version.product or '' }}</td>
+      <td>{{ version.released_on|d }}</td>
+      <td>{{ counts.get(version.id, 0) }}</td>
+      <td>{{ version.notes|length }}</td>
+      <td class="muted">{{ (version.summary or '')[:120] }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="muted">No versions.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+
+{% if can('release.edit') %}
+<fieldset style="margin-top:24px">
+  <legend>Add version</legend>
+  <form method="post" action="/releases/versions" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <div class="f"><label>Name *</label><input name="name" placeholder="GDK 3.3.0" required></div>
+    <div class="f"><label>Product</label><input name="product" placeholder="GDK"></div>
+    <div class="f"><label>Released on</label><input type="date" name="released_on"></div>
+    <div class="f">
+      <label>Recommended</label>
+      <select name="is_recommended"><option value="0">No</option><option value="1">Yes</option></select>
+    </div>
+    <div class="f wide"><label>Summary</label><textarea name="summary"></textarea></div>
+    <div class="f"><button class="primary">Add</button></div>
+  </form>
+</fieldset>
+{% endif %}
+{% endblock %}
