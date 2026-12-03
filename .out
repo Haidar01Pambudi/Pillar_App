@@ -1,2 +1,0 @@
-INFO:     127.0.0.1:50894 - "GET /issues HTTP/1.1" 303 See Other
-INFO:     127.0.0.1:50894 - "GET /issues/new HTTP/1.1" 303 See Other
