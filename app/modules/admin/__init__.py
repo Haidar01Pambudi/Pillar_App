@@ -1,4 +1,5 @@
 """Admin pages: users, trash (restore deleted systems/issues), audit log."""
+import re
 import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -25,6 +26,8 @@ ROLE_NAMES = []
 for role in Role:
     ROLE_NAMES.append(role.value) # admin, engineer, technician, viewer
 
+USERNAME_PATTERN = re.compile(r"^[a-z0-9._-]{2,60}$")
+
 AUDIT_ENTITIES = ["system", "issue", "software_version", "release_note", "lookup_item", "user"]
 
 def new_temporary_password():
@@ -35,15 +38,19 @@ def all_users(db):
     query = select(User).order_by(User.is_active.desc(), User.full_name)
     return list(db.scalars(query))
 
-def users_page(request, db, temporary=None, status_code=200):
-    """temporary = (username, password) to show once, or None."""
-    page_data = {"rows": all_users(db), "roles": ROLE_NAMES, "temporary": temporary}
-    return render(request, "admin/users.html", page_data, status_code)
+def back_to_users(request, temporary=None):
+    """After a POST: redirect to the users page (refresh won't re-submit).
+    temporary = (username, password) is kept in the session and shown once."""
+    if temporary is not None:
+        request.session["temporary_password"] = list(temporary)
+    return RedirectResponse("/admin/users", status_code=303)
 
 # ---------- users ----------
 @router.get("/users")
 def users(request: Request, db: Session = Depends(get_db), user: User = Depends(require("user.manage"))):
-    return users_page(request, db)
+    temporary = request.session.pop("temporary_password", None)  # shown once
+    page_data = {"rows": all_users(db), "roles": ROLE_NAMES, "temporary": temporary}
+    return render(request, "admin/users.html", page_data)
 
 @router.post("/users")
 async def create_user(request: Request, db: Session = Depends(get_db), user: User = Depends(require("user.manage"))):
@@ -54,6 +61,8 @@ async def create_user(request: Request, db: Session = Depends(get_db), user: Use
 
     if username == "":
         raise HTTPException(400, "Username required")
+    if not USERNAME_PATTERN.match(username):
+        raise HTTPException(400, "Username: 2-60 characters, letters, digits, . _ - only")
     taken = db.scalar(select(User.id).where(func.lower(User.username) == username))
     if taken is not None:
         raise HTTPException(400, "Username " + username + " already taken.")
@@ -75,7 +84,7 @@ async def create_user(request: Request, db: Session = Depends(get_db), user: Use
     audit.record(db, user_id=user.id, entity="user", entity_id=new_user.id,label=new_user.username,
                  action="create", new=role)
     db.commit()
-    return users_page(request, db, temporary=(new_user.username, password))
+    return back_to_users(request, temporary=(new_user.username, password))
 
 @router.post("/users/{user_id}")
 async def update_user(user_id: int, request: Request, db: Session = Depends(get_db),
@@ -114,7 +123,7 @@ async def update_user(user_id: int, request: Request, db: Session = Depends(get_
 
         temporary = (person.username, password)
     db.commit()
-    return users_page(request, db, temporary=temporary)
+    return back_to_users(request, temporary=temporary)
 
 # ---------- trash ----------
 @router.get("/trash")

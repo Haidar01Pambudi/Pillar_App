@@ -1,6 +1,6 @@
 from datetime import date
 
-from sqlalchemy import Boolean as BOOL, ForeignKey, Date, Integer as INT, Numeric, String, Text as TXT
+from sqlalchemy import Boolean as BOOL, Date, ForeignKey, String, Text as TXT
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.models import Base, IdMixin, SoftDeleteMixin as SDM, TimestampMixin as TSM, UserStampMixin as USM

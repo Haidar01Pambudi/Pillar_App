@@ -45,20 +45,20 @@ class System(IdMixin, TimestampMixin, UserStampMixin, SoftDeleteMixin, Base):
         ForeignKey("software_version.id", ondelete="RESTRICT"), index=True
     )
     server_id: Mapped[int | None] = _lookup_fk()
-    interception_Module: Mapped[bool | None] = mapped_column(BOOL)
+    interception_module: Mapped[bool | None] = mapped_column("interception_Module", BOOL)
     bts_count: Mapped[int | None] = mapped_column(Integer)
 
     #Status
     status_id: Mapped[int | None] = _lookup_fk()
-    hardware_status: Mapped[int | None] = mapped_column(String(700))
+    hardware_status: Mapped[str | None] = mapped_column(String(700))
 
     #Mileastones
     date_arrive_jakarta: Mapped[date | None] = mapped_column(Date)
     material_check_date: Mapped[date | None] = mapped_column(Date)
     inspection_start: Mapped[date | None] = mapped_column(Date)
     inspection_end: Mapped[date | None] = mapped_column(Date)
-    SAT_start: Mapped[date | None] = mapped_column(Date)
-    SAT_end: Mapped[date | None] = mapped_column(Date)
+    sat_start: Mapped[date | None] = mapped_column("SAT_start", Date)
+    sat_end: Mapped[date | None] = mapped_column("SAT_end", Date)
     training_start: Mapped[date | None] = mapped_column(Date)
     training_end: Mapped[date | None] = mapped_column(Date)
     regional_training_start: Mapped[date | None] = mapped_column(Date)

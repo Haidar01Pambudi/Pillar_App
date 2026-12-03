@@ -22,7 +22,7 @@ def system_conditions(customer_id, system_type_id):
     if customer_id is not None:
         conditions.append(System.customer_id == customer_id)
     if system_type_id is not None:
-        conditions.append(System.system_type_id == customer_id)
+        conditions.append(System.system_type_id == system_type_id)
     return conditions
 
 # ---------- helpers ----------
@@ -114,7 +114,7 @@ def build(db, customer_id, system_type_id):
         if city_id is None:
             continue
         city = db.get(City, city_id)
-        if city is None or city.lat is None:
+        if city is None or city.lat is None or city.lng is None:
             continue
         map_points.append({
             "city":city.name,

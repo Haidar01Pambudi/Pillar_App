@@ -57,7 +57,9 @@ async def csrf_protect(request: Request) -> None:
         return
     expected = request.session.get("csrf")
     sent = request.headers.get("x-csrf-token")
-    if not sent:
+    content_type = request.headers.get("content-type", "")
+    is_form = content_type.startswith(("application/x-www-form-urlencoded", "multipart/form-data"))
+    if not sent and is_form:
         form = await request.form()
         sent = form.get("csrf_token")
     if not expected or not sent or not hmac.compare_digest(str(sent), expected):

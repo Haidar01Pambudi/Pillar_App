@@ -3,7 +3,7 @@ from datetime import date
 from sqlalchemy import CheckConstraint, Date, ForeignKey, Integer, SmallInteger, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.models import *
+from app.core.models import Base, IdMixin, SoftDeleteMixin, TimestampMixin, UserStampMixin
 
 class IssueCounter(Base):
     __tablename__ = "issue_counter"

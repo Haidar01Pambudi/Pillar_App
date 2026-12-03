@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-import app.models
+from app import models as _all_models  # noqa: F401  (registers every table with SQLAlchemy)
 from app.config import get_settings
 from app.core import templating
 from app.core.module import load

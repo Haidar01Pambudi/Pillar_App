@@ -160,7 +160,8 @@ async def create(request: Request, db: Session = Depends(get_db), user : User = 
 @router.get("/{issue_id}")
 def detail(issue_id:int, request: Request, db: Session = Depends(get_db),
            user: User = Depends(require("issue.view"))):
-    issue = get_issue_or_404(db, issue_id)
+    # deleted issues stay viewable (Trash links here, page shows Restore)
+    issue = get_issue_or_404(db, issue_id, allow_deleted=True)
     page_data = {
         "issue": issue,
         "history": audit.history(db, "issue", issue.id),

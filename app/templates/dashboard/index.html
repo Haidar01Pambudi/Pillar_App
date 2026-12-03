@@ -74,6 +74,8 @@
 <script src="/static/vendor/leaflet/leaflet.js"></script>
 <script>
   var points = {{ points|tojson }};
+  // tooltips render HTML: escape names typed by users / imported from Excel
+  function esc(text) { var div = document.createElement("div"); div.textContent = text; return div.innerHTML; }
   var map = L.map("map").setView([-2.5, 118], 5);  // centre of Indonesia
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 12,
@@ -89,7 +91,7 @@
     var point = points[i];
     var radius = 6 + 18 * Math.sqrt(point.n / biggest);
     L.circleMarker([point.lat, point.lng], {radius: radius, color: "#0b5cad", weight: 1, fillOpacity: 0.55})
-      .bindTooltip(point.city + ", " + point.province + ": <b>" + point.n + "</b>")
+      .bindTooltip(esc(point.city) + ", " + esc(point.province) + ": <b>" + point.n + "</b>")
       .addTo(map);
   }
 </script>

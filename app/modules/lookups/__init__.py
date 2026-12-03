@@ -73,6 +73,16 @@ async def edit_item(item_id: int, request: Request, db: Session = Depends(get_db
     before = {"Value": item.value, "Order": item.sort_order, "Active": item.is_active}
 
     new_value = str(form.get("value", "")).strip()
+    if new_value != "" and new_value.lower() != item.value.lower():
+        clash = db.scalar(
+            select(LookupItem.id).where(
+                LookupItem.category == item.category,
+                func.lower(LookupItem.value) == new_value.lower(),
+                LookupItem.id != item.id,
+            )
+        )
+        if clash is not None:
+            raise HTTPException(400, "'" + new_value + "' already exists in this list")
     if new_value != "":
         item.value = new_value
     item.sort_order = to_whole_number(form.get("sort_order"), item.sort_order)

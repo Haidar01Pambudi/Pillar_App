@@ -14,5 +14,5 @@ class User(IdMixin, TimestampMixin, Base):
     is_active: Mapped[bool] = mapped_column(BOOL, nullable=False, default=True)
     last_login_at: Mapped[dt | None] = mapped_column(DT(timezone=True))
 
-def __str__(self) -> str:
-    return self.full_name or self.username
+    def __str__(self) -> str:
+        return self.full_name or self.username

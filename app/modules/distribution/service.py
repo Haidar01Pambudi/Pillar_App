@@ -138,7 +138,7 @@ def soft_delete(db:Session, s: System, user_id: int | None) -> None:
 def restore(db:Session, s:System, user_id: int | None) -> None:
     clash = db.scalar(select(System.id).where(System.serial_number == s.serial_number, System.deleted_at.is_(None)))
     if clash:
-        raise ValidationError({"serial_number": "Live system with same serail exists"})
+        raise ValidationError({"serial_number": "Live system with same serial exists"})
     s.deleted_at = None
     s.deleted_by_id = None
     audit.record(db, user_id=user_id, entity=ENTITY, entity_id=s.id, label=s.serial_number, action="restore")
@@ -195,7 +195,7 @@ def search(db: Session, fl: Filter, page_size: int) -> tuple[list[System], int]:
 def all_matching(db: Session, fl: Filter) -> list[System]:
     return list(db.scalars(_filtered(fl).order_by(System.serial_number)).unique())
 
-def get_by_serial(db: Session, serial: str) -> str:
+def get_by_serial(db: Session, serial: str) -> System | None:
     return db.scalar(select(System).where(func.upper(System.serial_number) == serial.strip().upper(),
                                           System.deleted_at.is_(None)))
 

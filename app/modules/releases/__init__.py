@@ -15,6 +15,7 @@ from app.modules.auth.models import User
 from app.modules.distribution.models import System
 from app.modules.issues.models import Issue
 from app.modules.lookups import service as lookup_service
+from app.modules.lookups.models import LookupItem
 from app.modules.releases.models import ReleaseNote, SoftwareVersion
 
 router = APIRouter(prefix="/releases", tags=["releases"])
@@ -36,7 +37,7 @@ def to_date(value):
         return None
     try:
         return date.fromisoformat(text)
-    except ValueError as Varr:
+    except ValueError:
         raise HTTPException(400, "Released on: invalid date")
 
 def to_text(value):
@@ -172,9 +173,15 @@ async def add_note(version_id: int, request: Request, db: Session = Depends(get_
     if title == "":
         raise HTTPException(400, "Note title required")
 
+    kind_id = to_int(form.get("kind_id"))
+    if kind_id is not None:
+        kind = db.get(LookupItem, kind_id)
+        if kind is None or kind.category != "release_note_kind":
+            raise HTTPException(400, "Unknown note kind")
+
     note = ReleaseNote(
         version_id=version.id,
-        kind_id=to_int(form.get("kind_id")),
+        kind_id=kind_id,
         title=title[:200],
         body=str(form.get("body") or ""),
         created_by_id=user.id,

@@ -23,7 +23,7 @@ def to_int(value):
         return int(text)
     return None
 
-def  bar_rows(rows):
+def bar_rows(rows):
     """[(name, count)] -> [{label, count, percent}]. Longest bar = 100%."""
     biggest = 0
     for label, count in rows:
@@ -55,5 +55,5 @@ def dashboard(request: Request, db: Session = Depends(get_db), user: User = Depe
 MODULE = Module(
     name="dashboard",
     router=router,
-    nav=[NavItem("dashboard", "/dashboard", "dashboard.view")],
+    nav=[NavItem("Dashboard", "/dashboard", "dashboard.view")],
 )

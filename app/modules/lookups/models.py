@@ -12,8 +12,8 @@ class LookupItem(IdMixin, Base):
 
     category:   Mapped[str] = mapped_column(String(40), nullable= False, index=True)
     value:      Mapped[str] = mapped_column(String(120), nullable=False)
-    sort_order: Mapped[str] = mapped_column(Integer, nullable=False, default=0)
-    is_active:  Mapped[str] = mapped_column(BOOL, nullable=False, default=True)
+    sort_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    is_active:  Mapped[bool] = mapped_column(BOOL, nullable=False, default=True)
     meta:   Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default="{}")
 
     def __str__(self) -> str:

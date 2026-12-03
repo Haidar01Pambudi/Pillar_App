@@ -3,6 +3,7 @@ from datetime import date, datetime, timezone
 from typing import Any
 
 from sqlalchemy import func, or_, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core import audit
@@ -33,15 +34,15 @@ class ValidationError(Exception):
         self.errors = errors
 
 def next_key(db:Session, d:date) -> str:
-    row = db.get(IssueCounter, d.year, with_for_update=True)
-    if not row:
-        row = IssueCounter(year=d.year, last_no=0)
-        db.add(row)
-        db.flush()
-        row = db.get(IssueCounter, d.year, with_for_update=True)
-    row.last_no += 1
-    db.flush()
-    return f"ISS-{d.year}-{row.last_no:03d}"
+    """Next ISS-YYYY-NNN. One atomic upsert, so two users creating the first issue of a year can't clash."""
+    stmt = (
+        insert(IssueCounter)
+        .values(year=d.year, last_no=1)
+        .on_conflict_do_update(index_elements=["year"], set_={"last_no": IssueCounter.last_no + 1})
+        .returning(IssueCounter.last_no)
+    )
+    number = db.execute(stmt).scalar_one()
+    return f"ISS-{d.year}-{number:03d}"
 
 def _int(v: Any) -> int | None:
     s = str(v or "").strip()
